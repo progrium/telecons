@@ -65,6 +65,7 @@ TELECONS_API const char *telecons_version_string(void);
 #define TELECONS_FEATURE_APP_BACKEND 0x0040u    /* TELECONS_BACKEND_APP clients: the app decodes and shows the video */
 #define TELECONS_FEATURE_APP_AUDIO 0x0080u      /* TELECONS_CLIENT_APP_AUDIO and telecons_session_read_audio */
 #define TELECONS_FEATURE_KEEP_SHARP 0x0100u     /* TELECONS_CLIENT_KEEP_SHARP and telecons_access_unit.sharp */
+#define TELECONS_FEATURE_REGION 0x0200u         /* sharing a region of a display (telecons_host_config.region_*) */
 TELECONS_API uint32_t telecons_features(void);
 
 /* ------------------------------------------------------------------------- */
@@ -210,6 +211,15 @@ typedef struct telecons_host_config {
      * telecons_host_windows, or TELECONS_WINDOW_PICK to let the OS's own picker choose.
      * 0: share `display`. Added after 1.0: a 1.0-sized struct leaves it 0. */
     uint64_t window;
+    /* Share only this rectangle of `display` (TELECONS_FEATURE_REGION; not with `window`):
+     * from the display's top-left corner, in its points on macOS. The stream is the
+     * rectangle's size in the display's pixels (`width`/`height` 0), and absolute pointer
+     * input lands in it. region_width or region_height 0: the whole display. Added after
+     * 1.0: an older struct leaves them 0. */
+    uint32_t region_x;
+    uint32_t region_y;
+    uint32_t region_width;
+    uint32_t region_height;
 } telecons_host_config;
 
 /* telecons_host_config.window: ask the user in the OS's picker (Linux: the ScreenCast

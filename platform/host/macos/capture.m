@@ -302,6 +302,8 @@ static SCStreamConfiguration *make_config(const mh_capture_config *cfg, uint32_t
     sc.showsCursor = cfg->cursor ? YES : NO;
     sc.capturesAudio = NO;
     sc.scalesToFit = YES;
+    if (!cfg->window && cfg->region_w > 0 && cfg->region_h > 0)
+        sc.sourceRect = CGRectMake(cfg->region_x, cfg->region_y, cfg->region_w, cfg->region_h);
     if (*hdr) {
         // CoreGraphics has no kCGDisplayStreamYCbCrMatrix_ITU_R_2020; the CoreVideo key is the
         // same string.
@@ -333,9 +335,26 @@ int mh_capture_start(mh_capture *c, const mh_capture_config *cfg, uint32_t *widt
         } else {
             SCDisplay *display = mh_sc_display(cfg->display, &rc);
             if (!display) return rc;
+            const int region = cfg->region_w > 0 && cfg->region_h > 0;
+            double bx = 0, by = 0, bw = 0, bh = 0;
+            if (region) {
+                rc = mh_display_bounds(cfg->display, &bx, &by, &bw, &bh);
+                if (rc != MH_OK) return rc;
+                if (cfg->region_x < 0 || cfg->region_y < 0 || cfg->region_x + cfg->region_w > bw + 0.5 || cfg->region_y + cfg->region_h > bh + 0.5)
+                    return mh_fail(MH_ERR_UNSUPPORTED, "region %.0fx%.0f at %.0f,%.0f is not inside display %u (%.0fx%.0f points)", cfg->region_w,
+                                   cfg->region_h, cfg->region_x, cfg->region_y, cfg->display, bw, bh);
+            }
             if (!w || !h) {
                 rc = mh_display_pixels(cfg->display, &w, &h);
                 if (rc != MH_OK) return rc;
+                if (region) {
+                    // A region: its own size in the display's pixels.
+                    const double s = bw > 0 ? (double)w / bw : 1;
+                    w = (uint32_t)lround(cfg->region_w * s);
+                    h = (uint32_t)lround(cfg->region_h * s);
+                    if (w < 2) w = 2;
+                    if (h < 2) h = 2;
+                }
             }
             filter = [[SCContentFilter alloc] initWithDisplay:display excludingWindows:@[]];
         }
@@ -431,7 +450,9 @@ int mh_capture_acquire(mh_capture *c, int64_t timeout_us, mh_frame *out) {
     out->arrived_us = c->pending_arrived_us;
     out->dirty = NULL;
     out->n_dirty = 0;
-    if (c->acc_known) {
+    // A region's dirty rects: not known in which space SCK gives them, so none (the host
+    // takes the damage from the pixels anyway).
+    if (c->acc_known && !(c->cfg.region_w > 0 && c->cfg.region_h > 0)) {
         memcpy(c->out_dirty, c->acc, c->acc_n * sizeof c->acc[0]);
         out->dirty = c->out_dirty;
         out->n_dirty = c->acc_n;

@@ -180,9 +180,22 @@ pub const CaptureConfig = struct {
     /// restarts after (a rate-ladder step must not steal focus back). Backends that
     /// cannot focus another app's window ignore it.
     focus_window: bool = false,
+    /// Capture only this rectangle of `display` (not with `window`): in the display's
+    /// points (macOS), from its top-left corner. With no size hint the frames are the
+    /// rectangle's own size in the display's pixels. Backends that can't crop fail
+    /// `start` with `error.Unsupported`.
+    region: ?Region = null,
 
     /// `window`: let the user choose in the OS's picker (the ScreenCast portal's dialog).
     pub const pick_window: u64 = std.math.maxInt(u64);
+};
+
+/// A rectangle of a display (`CaptureConfig.region`), from its top-left corner.
+pub const Region = struct {
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
 };
 
 /// One window the host can capture (`CaptureConfig.window`).

@@ -637,7 +637,7 @@ pub const MultiHostApp = struct {
     };
 
     pub fn init(gpa: std.mem.Allocator, be: api.HostBackend, o: apps.HostOptions, mo: Options) !MultiHostApp {
-        const size = try be.capture.start(.{ .display = o.display, .window = o.window, .focus_window = o.focus_window, .fps = o.fps, .width = o.width, .height = o.height, .hdr = o.hdr });
+        const size = try be.capture.start(.{ .display = o.display, .window = o.window, .focus_window = o.focus_window, .region = o.region, .fps = o.fps, .width = o.width, .height = o.height, .hdr = o.hdr });
         errdefer be.capture.stop();
         const caps = be.encoder.caps();
         if (!caps.codecs.has(o.codec)) return error.Unsupported;
@@ -727,7 +727,7 @@ pub const MultiHostApp = struct {
         a.capture_hdr = want; // once per change, even if the restart fails
         const o = a.opts;
         a.be.capture.stop();
-        const sz = a.be.capture.start(.{ .display = o.display, .window = o.window, .focus_window = o.focus_window, .fps = o.fps, .width = o.width, .height = o.height, .hdr = want }) catch {
+        const sz = a.be.capture.start(.{ .display = o.display, .window = o.window, .focus_window = o.focus_window, .region = o.region, .fps = o.fps, .width = o.width, .height = o.height, .hdr = want }) catch {
             a.stats.encode_errors += 1;
             return;
         };

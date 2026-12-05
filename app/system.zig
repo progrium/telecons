@@ -109,6 +109,18 @@ pub fn hostWindows(out: []api.WindowInfo) Error!usize {
     return r catch |e| mapErr(e);
 }
 
+/// Whether `openHost`'s capture can share a region of a display
+/// (`api.CaptureConfig.region`): macOS only.
+pub const regions_supported = available and builtin.target.os.tag == .macos;
+
+/// Lets the user pick a region of a display in an overlay (macOS: drag, move and resize
+/// a rectangle, Return to share it, Esc to cancel). Null when cancelled. Main thread only.
+pub fn hostSelectRegion() Error!?struct { display: u32, region: api.Region } {
+    if (!regions_supported) return error.Unsupported;
+    const r = (host_mod.selectRegion() catch |e| return mapErr(e)) orelse return null;
+    return .{ .display = r.display, .region = r.region };
+}
+
 pub fn openClient(gpa: std.mem.Allocator, cfg: ClientConfig) Error!api.ClientBackend {
     if (!available) return error.Unsupported;
     switch (builtin.target.os.tag) {

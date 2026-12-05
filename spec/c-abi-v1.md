@@ -345,6 +345,23 @@ after 1.0: a config whose `struct_size` ends before it is still taken, with `win
 - A client's select of another display (when that is exposed) leaves the window for that
   display; the display list still describes the host's displays.
 
+## Regions
+
+`telecons_host_config.region_x`, `region_y`, `region_width` and `region_height` share one
+rectangle of `display` instead of all of it (`TELECONS_FEATURE_REGION`, set in builds
+whose system backend can on this OS: macOS). They came after 1.0: a config whose
+`struct_size` ends before them is still taken, sharing the whole display. A width or
+height of 0 is no region. Not with `window` (`INVALID`); `UNSUPPORTED` on the synthetic
+backend and on other OSes.
+
+- macOS: the rectangle is in the display's points from its top-left corner
+  (`SCStreamConfiguration.sourceRect`); a rectangle not inside the display fails capture.
+  With no `width`/`height` hint the stream is the rectangle's size in the display's
+  pixels, and the rate ladder scales from there. Absolute pointer moves land in the
+  rectangle. `telecons share --select` picks it in an overlay first.
+- A client's select of another display shares all of that display; selecting the
+  region's display again brings the region back.
+
 ## Lossless tiles
 
 `TELECONS_HOST_TILES` makes a host send exact 64×64 tiles of still screen areas, in

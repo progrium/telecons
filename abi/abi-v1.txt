@@ -18,7 +18,7 @@ struct telecons_input size 48 align 8
   telecons_input.pad_rt offset 34 size 2
   telecons_input.reserved offset 36 size 4
   telecons_input.time_us offset 40 size 8
-struct telecons_host_config size 120 align 8
+struct telecons_host_config size 136 align 8
   telecons_host_config.struct_size offset 0 size 4
   telecons_host_config.backend offset 4 size 4
   telecons_host_config.state_dir offset 8 size 8
@@ -40,6 +40,10 @@ struct telecons_host_config size 120 align 8
   telecons_host_config.notify offset 96 size 8
   telecons_host_config.notify_ctx offset 104 size 8
   telecons_host_config.window offset 112 size 8
+  telecons_host_config.region_x offset 120 size 4
+  telecons_host_config.region_y offset 124 size 4
+  telecons_host_config.region_width offset 128 size 4
+  telecons_host_config.region_height offset 132 size 4
 struct telecons_pair_config size 16 align 4
   telecons_pair_config.struct_size offset 0 size 4
   telecons_pair_config.seconds offset 4 size 4
@@ -207,6 +211,7 @@ const TELECONS_FEATURE_WINDOWS 32
 const TELECONS_FEATURE_APP_BACKEND 64
 const TELECONS_FEATURE_APP_AUDIO 128
 const TELECONS_FEATURE_KEEP_SHARP 256
+const TELECONS_FEATURE_REGION 512
 const TELECONS_WINDOW_PICK -1
 const TELECONS_OK 0
 const TELECONS_ERR_INVALID -1

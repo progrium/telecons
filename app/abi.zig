@@ -144,6 +144,7 @@ pub export fn telecons_features() u32 {
     if (options.iroh) f |= c.TELECONS_FEATURE_IROH | c.TELECONS_FEATURE_MULTI_USER;
     f |= c.TELECONS_FEATURE_DISPLAYS;
     if (system.windows_supported) f |= c.TELECONS_FEATURE_WINDOWS;
+    if (system.regions_supported) f |= c.TELECONS_FEATURE_REGION;
     if (system.available) f |= c.TELECONS_FEATURE_SYSTEM_BACKEND;
     f |= c.TELECONS_FEATURE_APP_BACKEND | c.TELECONS_FEATURE_APP_AUDIO | c.TELECONS_FEATURE_KEEP_SHARP;
     return f;
@@ -393,6 +394,11 @@ pub export fn telecons_host_create(config: ?*const c.telecons_host_config, out: 
     if (cfg.window != 0) {
         if (cfg.backend != c.TELECONS_BACKEND_SYSTEM) return fail(c.TELECONS_ERR_UNSUPPORTED, "the synthetic backend has no windows", .{});
         if (system.windowSupport(cfg.window)) |why| return fail(c.TELECONS_ERR_UNSUPPORTED, "{s}", .{why});
+    }
+    if (cfg.region_width != 0 and cfg.region_height != 0) {
+        if (cfg.window != 0) return invalid("a region is of a display: not with window");
+        if (cfg.backend != c.TELECONS_BACKEND_SYSTEM) return fail(c.TELECONS_ERR_UNSUPPORTED, "the synthetic backend has no regions", .{});
+        if (!system.regions_supported) return fail(c.TELECONS_ERR_UNSUPPORTED, "this OS's host shares whole displays and windows only (TELECONS_FEATURE_REGION)", .{});
     }
     if (cfg.max_clients > core.multi.max_members) return invalid("max_clients is more than 32");
     if (cfg.max_clients > 1 and !options.iroh) return fail(c.TELECONS_ERR_UNSUPPORTED, "multi-user hosts need iroh (TELECONS_FEATURE_MULTI_USER)", .{});
@@ -1373,6 +1379,7 @@ fn hostOptions(cfg: c.telecons_host_config, codec: api.Codec, ctl: ?pipe_mod.Byt
         .display = cfg.display,
         .window = cfg.window,
         .focus_window = cfg.window != 0 and cfg.flags & c.TELECONS_HOST_FOCUS_WINDOW != 0,
+        .region = if (cfg.region_width != 0 and cfg.region_height != 0) .{ .x = cfg.region_x, .y = cfg.region_y, .width = cfg.region_width, .height = cfg.region_height } else null,
         .width = cfg.width,
         .height = cfg.height,
         .audio = cfg.flags & c.TELECONS_HOST_NO_AUDIO == 0,

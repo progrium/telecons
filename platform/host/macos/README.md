@@ -23,6 +23,7 @@ backends (C files behind `msw.h`).
 - `audio.m`: ScreenCaptureKit audio.
 - `encode.m`: VideoToolbox encoder, plus a small decoder the tests use to check output.
 - `input.m`: CGEvent injection.
+- `select.m`: the area picker for `telecons share --select` (an overlay on every display).
 
 ## Capture
 

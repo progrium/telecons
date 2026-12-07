@@ -1,6 +1,6 @@
 # iroh shim
 
-A thin Rust crate over iroh 1.x (`=1.4.1`) exposing the C ABI in
+A thin Rust crate over iroh 1.x (`=1.6.0`) exposing the C ABI in
 [`include/iroh_shim.h`](include/iroh_shim.h). Zig sees it through
 `transport/iroh.zig` (header translated by `zig build`).
 
@@ -86,7 +86,7 @@ zig build netns-test && sudo IROH_RELAY=$(which iroh-relay) zig-out/bin/iroh-net
 ```
 
 The netns tests need root, iproute2 (tc with tbf), iptables, openssl, curl, and `iroh-relay`
-for the relay tests (`cargo install iroh-relay@1.4.1 --features server --locked`); without it
+for the relay tests (`cargo install iroh-relay@1.6.0 --features server --locked`); without it
 those tests skip. They run the relay with the packaged lab config ([relay/lab.toml](../relay/lab.toml):
 HTTPS with a lab CA, QUIC address discovery), and endpoints trust the CA through
 `relay_ca_pem`. With `TELECONS_RELAY_URL` (and `TELECONS_RELAY_CA`) they use a running relay

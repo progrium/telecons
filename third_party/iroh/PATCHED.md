@@ -1,6 +1,6 @@
-# iroh 1.4.1, patched
+# iroh 1.6.0, patched
 
-crates.io `iroh` 1.4.1 (MIT OR Apache-2.0, n0). It is vendored here only for one fix, applied
+crates.io `iroh` 1.6.0 (MIT OR Apache-2.0, n0). It is vendored here only for one fix, applied
 through `[patch.crates-io]` in `shim/Cargo.toml`: the S5c re-punch patch
 ([spikes/s5c-idle-timeout](../../spikes/s5c-idle-timeout/README.md#the-re-punch-patch),
 `iroh-repunch.patch` there), all in `src/socket/remote_map/remote_state.rs`.
@@ -17,6 +17,12 @@ through `[patch.crates-io]` in `shim/Cargo.toml`: the S5c re-punch patch
   at 75, 150 and 250 ms RTT.
 - Only the dialing side starts rounds in iroh, so the client is the side that needs it. Both
   sides carry it because both link the same shim.
+
+The patch was written against 1.4.1. `remote_state.rs` is byte-for-byte the same in 1.6.0, so
+it carries over unchanged. In the netlab `switch` scenario (`tools/netlab/run.sh`, 4 s outage,
+75 ms RTT) on 1.6.0, the session went back to direct 0.15 s after the outage ended with the
+patch and 1.1 s after without it (two runs). netlab has no short-outage case like S5c's,
+where stock iroh waited up to a minute.
 
 Not yet checked (from S5c): several connections to one remote, a remote that really moved,
 interaction with portmapper and relay changes. Nothing is upstream.

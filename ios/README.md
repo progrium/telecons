@@ -299,12 +299,10 @@ GameController, Security, CoreFoundation, SystemConfiguration, Network, `-lobjc`
 `-liconv` and `-lresolv`. `zig build abi-static` installs the three archives and the
 header, and nothing else.
 
-Two of iroh's dependencies don't compile for iOS or tvOS as published, because `libc`
-gives some Apple definitions to macOS only, and their iOS code paths were not enabled for
-tvOS. `shim/Cargo.toml` patches in fixed copies:
-- `netdev` 0.46.3 uses `in6_ifreq` ([third_party/netdev/PATCHED.md](../third_party/netdev/PATCHED.md)).
-- `netwatch` 0.19.3 uses the routing-socket constants `RTM_*`/`RTAX_*`
-  ([third_party/netwatch/PATCHED.md](../third_party/netwatch/PATCHED.md)).
+iroh's network crates (`netdev` 0.48.1, `netwatch` 0.20.3, through iroh 1.6.0) build for
+iOS and tvOS as published. Earlier releases didn't (`libc` gave some Apple definitions to
+macOS only, and their iOS code paths were not enabled for tvOS), so iroh 1.4.1 needed
+patched copies; those are gone.
 
 How far this has been checked without a Mac: on Linux, with `zig cc` standing in for
 Xcode's clang and Zig's Darwin headers for the SDK, the whole shim compiles for
@@ -312,7 +310,8 @@ Xcode's clang and Zig's Darwin headers for the SDK, the whole shim compiles for
 `aarch64-apple-tvos-sim`. `zig build abi-static` produces all three archives for all four
 targets, with every object marked for its platform (tvOS 17.0, or the tvOS simulator).
 They have no duplicate symbols, and everything they leave undefined is in libSystem or the
-frameworks above. Not checked: the final link and the Swift compile, which need the real
+frameworks above. After the move to iroh 1.6.0 only the Rust side was checked again
+(`cargo check` for all four targets, with `zig cc` building ring's C). Not checked: the final link and the Swift compile, which need the real
 SDK. On tvOS the shim uses the same SystemConfiguration calls as on iOS
 (`SCDynamicStore*`, `SCNetworkInterfaceCopyAll`, `SCPreferencesCreate`), which the SDK
 headers mark macOS only; if the tvOS link can't find one, that is where to look.

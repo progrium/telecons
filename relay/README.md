@@ -6,7 +6,7 @@ carried about 8 Mbit/s in S5b. A relay of our own, near the users, gives relay m
 and keeps traffic off shared infrastructure. Browser clients will always go through a relay
 (design doc, Web client).
 
-This directory packages iroh-relay 1.4.1, the version the shim's iroh 1.4.1 speaks:
+This directory packages iroh-relay 1.6.0, the version the shim's iroh 1.6.0 speaks:
 
 | File | What it is |
 | --- | --- |
@@ -52,7 +52,7 @@ Metrics listen on the container's own loopback; publish them with
 ### systemd
 
 ```sh
-cargo install iroh-relay@1.4.1 --features server --locked     # or copy the binary out of the image
+cargo install iroh-relay@1.6.0 --features server --locked     # or copy the binary out of the image
 sudo install -m 0755 ~/.cargo/bin/iroh-relay /usr/local/bin/
 sudo install -m 0644 relay/iroh-relay.sysusers /usr/lib/sysusers.d/iroh-relay.conf && sudo systemd-sysusers
 sudo install -D -m 0644 relay/iroh-relay.toml /etc/iroh-relay/iroh-relay.toml   # then edit it

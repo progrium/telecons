@@ -285,7 +285,7 @@ const Relay = struct {
             .stdout = .ignore,
             .stderr = .ignore,
         }) catch |e| {
-            std.debug.print("cannot start {s} ({t}); install it with `cargo install iroh-relay@1.4.1 --features server --locked` or set IROH_RELAY; skipping\n", .{ bin, e });
+            std.debug.print("cannot start {s} ({t}); install it with `cargo install iroh-relay@1.6.0 --features server --locked` or set IROH_RELAY; skipping\n", .{ bin, e });
             return null;
         };
         const ca = lab_dir ++ "/ca.crt";

@@ -7,7 +7,7 @@
 
 ARG RUST_VERSION=1.97.0
 FROM docker.io/library/rust:${RUST_VERSION}-slim-bookworm AS build
-ARG IROH_RELAY_VERSION=1.4.1
+ARG IROH_RELAY_VERSION=1.6.0
 RUN cargo install iroh-relay@${IROH_RELAY_VERSION} --features server --locked --root /out \
  && strip /out/bin/iroh-relay \
  && install -d -m 0700 /out/state

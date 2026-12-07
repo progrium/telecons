@@ -3,7 +3,7 @@
 // shim-web/pkg), and helpers.
 //
 // Needs: zig-out/web (zig build web-wasm), shim-web/pkg (shim-web/build.sh), web/dist
-// (npm run build), iroh-relay 1.4.1 on PATH (or IROH_RELAY), openssl, Playwright browsers.
+// (npm run build), iroh-relay 1.6.0 on PATH (or IROH_RELAY), openssl, Playwright browsers.
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";

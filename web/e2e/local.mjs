@@ -6,7 +6,7 @@
 //   npm run local                                    (from web/)
 //   npm run local -- --port 8790 --relay-url URL     (--relay-url: a relay that is already running)
 //
-// Needs `zig build web-wasm`, shim-web/build.sh, `npm run build`, and iroh-relay 1.4.1 on
+// Needs `zig build web-wasm`, shim-web/build.sh, `npm run build`, and iroh-relay 1.6.0 on
 // PATH (or IROH_RELAY). See web/README.md, "A native host in the browser".
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";

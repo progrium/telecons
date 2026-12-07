@@ -169,13 +169,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/iroh-relay
-          key: iroh-relay-1.4.1-${{ runner.os }}-${{ runner.arch }}
+          key: iroh-relay-1.6.0-${{ runner.os }}-${{ runner.arch }}
 
       - name: Shim netns tests (path change, bottleneck)
         if: matrix.name == 'linux-x86_64'
         shell: bash
         run: |
-          command -v iroh-relay || (cd shim && cargo install iroh-relay@1.4.1 --features server --locked)
+          command -v iroh-relay || (cd shim && cargo install iroh-relay@1.6.0 --features server --locked)
           zig build netns-test -Dshim=dir -Dshim-dir="$DIST" -Dtarget=${{ matrix.zig_target }} -Doptimize=safe
           sudo SHIM_ECHO=zig-out/bin/shim-echo IROH_RELAY="$(command -v iroh-relay)" zig-out/bin/iroh-netns-test
 

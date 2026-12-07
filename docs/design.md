@@ -81,7 +81,7 @@ Each pipeline stage gets a dedicated OS thread connected by lock-free single-pro
 
 ## Transport
 
-We use Rust iroh 1.x (pinned at 1.4.1) through a Rust shim that lives in the repo and exposes exactly the C ABI we need. iroh gives us key-based identity, discovery, QUIC NAT traversal, multipath and relays with a stable wire protocol ([iroh 1.0](https://pinggy.io/amp/blog/iroh_1_0_dial_keys_not_ips/)). Spikes S2 to S5 confirmed iroh works for media, but only with the shim doing more than wrapping it, so the shim is thicker than first planned.
+We use Rust iroh 1.x (pinned at 1.6.0) through a Rust shim that lives in the repo and exposes exactly the C ABI we need. iroh gives us key-based identity, discovery, QUIC NAT traversal, multipath and relays with a stable wire protocol ([iroh 1.0](https://pinggy.io/amp/blog/iroh_1_0_dial_keys_not_ips/)). Spikes S2 to S5 confirmed iroh works for media, but only with the shim doing more than wrapping it, so the shim is thicker than first planned.
 
 **What iroh carries**
 
@@ -428,7 +428,7 @@ Phases run in order; Phase 2 (highlighted) is the first point where someone can 
 - Delay-gradient rate controller with the bitrate, resolution, frame-rate ladder. (Built: `core/rate`, ladder in `core/rate/ladder.zig`, behind `rate_control` in the host session. Resolution and frame-rate steps apply end to end through mid-stream configs since Phase 5B.)
 - Adaptive Reed-Solomon FEC and path-based choice between NACK and FEC.
 - Capacity estimate driving the shim's pacing rate; relay mode; reconnect and path-change handling.
-- Pairing with tickets and PIN/QR, host allowlist, self-hosted relay deployment. The relay is packaged in [relay/](../relay/README.md) (iroh-relay 1.4.1 config, container, systemd unit; the netns tests run through it in CI); deploying it to a public host is still to do.
+- Pairing with tickets and PIN/QR, host allowlist, self-hosted relay deployment. The relay is packaged in [relay/](../relay/README.md) (iroh-relay 1.6.0 config, container, systemd unit; the netns tests run through it in CI); deploying it to a public host is still to do.
 
 **Gate:** sim suite passes (no freeze over 500 ms at 5% random loss; bitrate recovers within 2 s after a bandwidth halving); field tests on cable, LTE and hotel-grade Wi-Fi.
 

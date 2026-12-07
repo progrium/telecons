@@ -1,4 +1,4 @@
-# iroh-relay 1.4.1 config for a public telecons relay (the systemd unit and container read it
+# iroh-relay 1.6.0 config for a public telecons relay (the systemd unit and container read it
 # from /etc/iroh-relay/iroh-relay.toml). Replace relay.example.com and the contact address.
 # Clients use it as relay URL https://relay.example.com (see relay/README.md).
 #

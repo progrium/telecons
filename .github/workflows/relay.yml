@@ -41,11 +41,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/iroh-relay
-          key: iroh-relay-1.4.1-ubuntu-24.04-${{ runner.arch }}
+          key: iroh-relay-1.6.0-ubuntu-24.04-${{ runner.arch }}
 
       - name: Build iroh-relay, the shim and the netns tests
         run: |
-          command -v iroh-relay || (cd shim && cargo install iroh-relay@1.4.1 --features server --locked)
+          command -v iroh-relay || (cd shim && cargo install iroh-relay@1.6.0 --features server --locked)
           zig build netns-test -Doptimize=safe
           relay/lab-cert.sh "$LAB"
 

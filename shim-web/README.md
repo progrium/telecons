@@ -1,7 +1,7 @@
 # shim-web: iroh in the browser
 
 The browser twin of the native shim ([`shim/`](../shim)): a wasm-bindgen crate over the same
-iroh (`=1.4.1`), with the same Ed25519 endpoint keys, `EndpointTicket` text and ALPNs, so a
+iroh (`=1.6.0`), with the same Ed25519 endpoint keys, `EndpointTicket` text and ALPNs, so a
 browser endpoint dials a native telecons host directly. Pairing and admission
 ([spec/pairing-v0.md](../spec/pairing-v0.md)) run in the browser through `core/pair` compiled
 to wasm, not a second implementation. Design context: docs/design.md, "Web client".
@@ -80,7 +80,7 @@ no `wasm-opt` yet), plus 56 KB of JS bindings and the 35 KB pairing module.
 
 ```sh
 cargo install wasm-bindgen-cli@0.2.106 --locked      # must match Cargo.lock
-cargo install iroh-relay@1.4.1 --features server --locked
+cargo install iroh-relay@1.6.0 --features server --locked
 shim-web/build.sh                                    # pkg/: wasm, bindings, telecons-pair.wasm
 zig build install install-telecons -Doptimize=safe   # native peers: shim-echo, telecons
 (cd shim-web/test && npm install && npx playwright install chromium firefox webkit)
@@ -90,7 +90,7 @@ node shim-web/test/run.mjs --browsers chromium,firefox,webkit
 `ring` compiles C for wasm32, which Apple's clang can't target. On macOS, point it at
 Homebrew's LLVM: `brew install llvm`, then `CC_wasm32_unknown_unknown=$(brew --prefix
 llvm)/bin/clang AR_wasm32_unknown_unknown=$(brew --prefix llvm)/bin/llvm-ar shim-web/build.sh`.
-iroh-relay 1.4.1 needs Rust 1.91 or newer (`rustup update stable`).
+iroh-relay 1.6.0 needs Rust 1.91 or newer (`rustup update stable`).
 
 `run.mjs` starts `iroh-relay` with `relay/lab.toml` and a lab CA, serves the test page, runs
 `shim-echo serve` (datagram and stream echo, plus throughput commands) and, per browser:

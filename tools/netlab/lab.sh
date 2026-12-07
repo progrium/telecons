@@ -10,7 +10,7 @@
 # internet (S5b). Unsolicited inbound UDP to a NAT is dropped in INPUT, which keeps
 # conntrack from making MASQUERADE pick another port for the outgoing punch (S10).
 #
-# The relay is iroh-relay 1.4.1 with TLS from a lab CA ($LAB_DIR/ca.pem, which the peers
+# The relay is iroh-relay 1.6.0 with TLS from a lab CA ($LAB_DIR/ca.pem, which the peers
 # trust through --relay-ca) on https://10.80.9.1:3443, and QUIC address discovery on 7842.
 #
 # Usage: lab.sh up <oneway_ms> | down | delay <oneway_ms>

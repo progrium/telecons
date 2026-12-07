@@ -46,11 +46,11 @@ jobs:
           path: |
             ~/.cargo/bin/iroh-relay
             ~/.cargo/bin/wasm-bindgen
-          key: shim-web-tools-iroh-relay-1.4.1-${{ hashFiles('shim-web/Cargo.lock') }}
+          key: shim-web-tools-iroh-relay-1.6.0-${{ hashFiles('shim-web/Cargo.lock') }}
       - name: iroh-relay and wasm-bindgen-cli
         working-directory: shim-web
         run: |
-          command -v iroh-relay || cargo install iroh-relay@1.4.1 --features server --locked
+          command -v iroh-relay || cargo install iroh-relay@1.6.0 --features server --locked
           want=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,""); print}' Cargo.lock)
           [ "$(wasm-bindgen --version 2>/dev/null | awk '{print $2}')" = "$want" ] || cargo install "wasm-bindgen-cli@$want" --locked --force
 

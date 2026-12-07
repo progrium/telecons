@@ -5,7 +5,7 @@
 //
 // Needs, from the repo root: shim-web/pkg (shim-web/build.sh), zig-out/web/telecons-pair.wasm
 // (`zig build web-pair`), zig-out/bin/{shim-echo,telecons} (`zig build install install-telecons`),
-// iroh-relay 1.4.1 on PATH (or IROH_RELAY=path), openssl, and Playwright with its browsers.
+// iroh-relay 1.6.0 on PATH (or IROH_RELAY=path), openssl, and Playwright with its browsers.
 //
 // What it runs, per browser:
 //   echo     datagram echo (RTT) and a stream echo with `shim-echo serve`

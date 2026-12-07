@@ -1,4 +1,4 @@
-//! telecons iroh for the browser: a wasm-bindgen API over iroh 1.4.1.
+//! telecons iroh for the browser: a wasm-bindgen API over iroh 1.6.0.
 //!
 //! The browser twin of the native shim (`shim/`, C ABI in `shim/include/iroh_shim.h`). Same iroh
 //! version, same Ed25519 endpoint keys, same `EndpointTicket` text, same ALPNs, so a browser

@@ -1,4 +1,4 @@
-# iroh-relay 1.4.1 config for the lab: the same shape as iroh-relay.toml (HTTPS, QUIC address
+# iroh-relay 1.6.0 config for the lab: the same shape as iroh-relay.toml (HTTPS, QUIC address
 # discovery, client limits) but with a manual cert from relay/lab-cert.sh, unprivileged ports and
 # IPv4 binds (some CI hosts have no IPv6). The relay reads default.crt and default.key from its
 # working directory. Clients use https://<addr>:3443 and trust the lab CA (relay_ca_pem).

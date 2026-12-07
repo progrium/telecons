@@ -7,7 +7,7 @@
 //                                 [--samples 20] [--json out.json] [--headed]
 //
 // Needs: zig-out/web (zig build web-wasm), shim-web/pkg (shim-web/build.sh), web/dist
-// (npm run build), iroh-relay 1.4.1 on PATH (or IROH_RELAY), openssl, Playwright's Chromium.
+// (npm run build), iroh-relay 1.6.0 on PATH (or IROH_RELAY), openssl, Playwright's Chromium.
 //
 // Checks per variant: the client streams, frames are drawn and not blank, the game's audio
 // is heard (client) and captured (host); keys, mouse (position, buttons, wheel) and a

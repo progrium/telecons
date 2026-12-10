@@ -679,3 +679,51 @@ test "window list and one window's capture" {
     // A picker or an id that is not a CGWindowID is not supported.
     try testing.expectError(error.Unsupported, cap.start(.{ .window = api.CaptureConfig.pick_window }));
 }
+
+test "a region of a display: its own size in pixels, pointer moves land in it" {
+    // The picker (selectRegion) needs a person; this only makes sure it is linked.
+    _ = &host.selectRegion;
+    if (!host.screenCaptureAllowed()) return skip("capture", "no Screen Recording permission");
+    var bx: f64 = 0;
+    var by: f64 = 0;
+    var bw: f64 = 0;
+    var bh: f64 = 0;
+    try ok(c.mh_display_bounds(0, &bx, &by, &bw, &bh));
+    var pw: u32 = 0;
+    var ph: u32 = 0;
+    try ok(c.mh_display_pixels(0, &pw, &ph));
+    const scale = @as(f64, @floatFromInt(pw)) / bw;
+    const region: api.Region = .{ .x = 100, .y = 50, .width = 400, .height = 300 };
+    var cap = try host.Capture.create(.nv12);
+    defer cap.destroy();
+    const size = try cap.start(.{ .region = region, .fps = 30 });
+    std.debug.print("region capture: {d}x{d} (scale {d})\n", .{ size.width, size.height, scale });
+    try testing.expectEqual(@as(u32, @intFromFloat(@round(400 * scale))) & ~@as(u32, 1), size.width);
+    try testing.expectEqual(@as(u32, @intFromFloat(@round(300 * scale))) & ~@as(u32, 1), size.height);
+    var frames: u32 = 0;
+    const deadline = host.nowUs() + 3_000_000;
+    while (frames < 2 and host.nowUs() < deadline) {
+        const f = (try cap.acquire(500_000)) orelse continue;
+        defer cap.release(&f);
+        try testing.expectEqual(size.width, f.image.width);
+        try testing.expectEqual(size.height, f.image.height);
+        frames += 1;
+    }
+    std.debug.print("region capture: {d} frames\n", .{frames});
+    // The ladder's resize keeps the region, scaled.
+    try cap.resize(200, 150, 0);
+    cap.stop();
+    // Not inside the display: capture says so.
+    try testing.expectError(error.Unsupported, cap.start(.{ .region = .{ .x = @intFromFloat(bw), .y = 0, .width = 100, .height = 100 } }));
+
+    if (!host.postEventAllowed()) return;
+    var in: ?*c.mh_input = null;
+    try ok(c.mh_input_create(&in));
+    defer c.mh_input_destroy(in);
+    c.mh_input_set_display(in, 0);
+    c.mh_input_set_region(in, 100, 50, 400, 300);
+    try ok(c.mh_input_move_abs(in, 0, 0));
+    if (!cursorReaches(bx + 100, by + 50)) return skip("input", "events were posted but the cursor did not move (no HID event delivery here)");
+    try ok(c.mh_input_move_abs(in, 65535, 65535));
+    try testing.expect(cursorReaches(bx + 100 + 399, by + 50 + 299));
+}

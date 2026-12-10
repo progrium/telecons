@@ -64,6 +64,10 @@ pub const HostOptions = struct {
     window: u64 = 0,
     /// Bring `window` to the front when the session starts (`api.CaptureConfig.focus_window`).
     focus_window: bool = false,
+    /// Share one rectangle of `display` (`api.CaptureConfig.region`); null: all of it.
+    /// A client's select of another display shares all of that one; back on `display`,
+    /// the region again.
+    region: ?api.Region = null,
     width: u32 = 0,
     height: u32 = 0,
     /// Re-send the last picture when nothing went out for this long, so a
@@ -310,6 +314,10 @@ pub const HostApp = struct {
     /// own size (the ladder's top), which stands in for the display's size.
     window: u64 = 0,
     window_size: ?api.Size = null,
+    /// The region capture runs on (null: none, or another display than `opts.display`),
+    /// and the size it started at, which stands in for that display's size.
+    region: ?api.Region = null,
+    region_size: ?api.Size = null,
     fps: u32,
     /// The size capture was last asked for (0: its own) and whether in HDR. HDR capture
     /// runs only while the stream's format is HDR10: an SDR stream from PQ frames would
@@ -326,7 +334,7 @@ pub const HostApp = struct {
     stats: struct { capture_timeouts: u64 = 0, encode_errors: u64 = 0, inject_errors: u64 = 0, reconfigure_errors: u64 = 0 } = .{},
 
     pub fn init(gpa: std.mem.Allocator, be: api.HostBackend, o: HostOptions, p: pipe_mod.PacketPipe) !HostApp {
-        const size = try be.capture.start(.{ .display = o.display, .window = o.window, .focus_window = o.focus_window, .fps = o.fps, .width = o.width, .height = o.height, .hdr = o.hdr });
+        const size = try be.capture.start(.{ .display = o.display, .window = o.window, .focus_window = o.focus_window, .region = o.region, .fps = o.fps, .width = o.width, .height = o.height, .hdr = o.hdr });
         errdefer be.capture.stop();
         const caps = be.encoder.caps();
         if (!caps.codecs.has(o.codec)) return error.Unsupported;
@@ -338,6 +346,10 @@ pub const HostApp = struct {
         }
         var app: HostApp = .{ .be = be, .s = undefined, .opts = o, .size = size, .slices = slices, .ltr = caps.ltr, .display = o.display, .fps = o.fps, .window = o.window, .req_w = o.width, .req_h = o.height, .capture_hdr = size.color == .hdr10, .qp = .init(gpa, o.qp_refine_cfg), .refiner = .init(o, caps) };
         if (o.window != 0 and o.width == 0 and o.height == 0) app.window_size = size;
+        if (o.region != null) {
+            app.region = o.region;
+            app.region_size = size;
+        }
         var s = try HostSession.init(gpa, .{
             .negotiate = .{
                 .encoder = api.effectiveFormats(caps.codecs, caps.coded),
@@ -513,8 +525,9 @@ pub const HostApp = struct {
     fn restart(a: *HostApp, display: u32, width: u32, height: u32, fps: u32) api.Error!api.Size {
         a.be.capture.stop();
         const window = if (display == a.display) a.window else 0;
-        const sz = a.be.capture.start(.{ .display = display, .window = window, .fps = fps, .width = width, .height = height, .hdr = a.capture_hdr }) catch |e| {
-            a.size = a.be.capture.start(.{ .display = a.display, .window = a.window, .fps = a.fps, .width = a.req_w, .height = a.req_h, .hdr = a.capture_hdr }) catch return e;
+        const region = if (display == a.opts.display) a.opts.region else null;
+        const sz = a.be.capture.start(.{ .display = display, .window = window, .region = region, .fps = fps, .width = width, .height = height, .hdr = a.capture_hdr }) catch |e| {
+            a.size = a.be.capture.start(.{ .display = a.display, .window = a.window, .region = a.region, .fps = a.fps, .width = a.req_w, .height = a.req_h, .hdr = a.capture_hdr }) catch return e;
             return e;
         };
         try a.configureEncoder(sz, fps);
@@ -525,6 +538,7 @@ pub const HostApp = struct {
             a.window_size = null;
         } else if (width == 0 and height == 0) a.window_size = sz;
         a.window = window;
+        a.region = region;
         a.display = display;
         a.fps = fps;
         a.last_frame_us = null;
@@ -535,6 +549,7 @@ pub const HostApp = struct {
     /// shared, the window's.
     fn displaySize(a: *HostApp, id: u32) ?api.Size {
         if (a.window != 0 and id == a.display) return a.window_size orelse a.size;
+        if (a.opts.region != null and id == a.opts.display) return a.region_size orelse a.size;
         var dl: [core.display.DisplayList.max_displays]api.DisplayInfo = undefined;
         const n = a.be.capture.displays(&dl) catch return if (id == a.display) a.size else null;
         for (dl[0..n]) |d| if (d.id == id) return .{ .width = d.width, .height = d.height };

@@ -3,7 +3,7 @@
 //! (`help_text`). The lab commands (sim, soak, run, peer, pattern, ...) stay in app/main.zig
 //! as `telecons dev ...`.
 //!
-//!   telecons share [--pair] [--display N | --window ID|pick] [options]
+//!   telecons share [--pair] [--display N | --window ID|pick | --select | --region X,Y,W,H] [options]
 //!   telecons connect [HOST | TICKET] [options]
 //!   telecons pair [options]                  host side: QR code, ticket and PIN
 //!   telecons pair TICKET [--pin P]           client side
@@ -22,6 +22,7 @@ const pairing = @import("pairing.zig");
 const pair_cmd = @import("pair_cmd.zig");
 const share_ctl = @import("share_ctl.zig");
 const clipboard = @import("clipboard");
+const system = @import("system.zig");
 
 const c = abi.c;
 const pair = core.pair;
@@ -66,6 +67,9 @@ pub const help_text =
     \\  --display N               display index from `telecons displays` (default: first)
     \\  --window ID|pick          share one window (`telecons windows`), or pick it in the OS's dialog
     \\  --focus                   bring the shared window to the front when a session starts (macOS)
+    \\  --select                  pick the area to share in an overlay first: drag a rectangle, move or
+    \\                            resize it, then Return (or Share) to start, Esc to cancel (macOS)
+    \\  --region X,Y,W,H          share that rectangle of the display, in points from its top-left (macOS)
     \\  --codec auto|h264|hevc|av1  preferred codec (default: auto)
     \\  --fps N  --size WxH  --bitrate BPS   start values (default: 60, the display's size, 10 Mbit/s)
     \\  --yuv444  --ten-bit  --no-hdr        format preferences when the client decodes them
@@ -119,6 +123,10 @@ const Opts = struct {
     display: u32 = 0,
     window: u64 = 0,
     focus: bool = false,
+    /// `share --select`: pick `region` (and `display`) in the overlay before sharing.
+    select: bool = false,
+    /// `share --region X,Y,W,H`: a rectangle of `display`, in its points.
+    region: ?[4]u32 = null,
     codec: u32 = 0,
     fps: u32 = 0,
     width: u32 = 0,
@@ -167,7 +175,7 @@ const Opts = struct {
 
 /// Options that take no value; `--no-NAME` sets them false, and config.toml says
 /// `name = true|false`.
-const bool_opts = [_][]const u8{ "pair", "focus", "yuv444", "ten-bit", "hdr", "sharp-text", "adapt", "game", "audio", "clipboard", "stats", "pin-only", "qr-only", "reset-identity", "fullscreen", "view-only", "json", "gamepad-chord" };
+const bool_opts = [_][]const u8{ "pair", "focus", "select", "yuv444", "ten-bit", "hdr", "sharp-text", "adapt", "game", "audio", "clipboard", "stats", "pin-only", "qr-only", "reset-identity", "fullscreen", "view-only", "json", "gamepad-chord" };
 
 fn isBool(key: []const u8) bool {
     for (bool_opts) |b| if (eq(u8, b, key)) return true;
@@ -184,6 +192,15 @@ fn usageError(comptime fmt: []const u8, args: anytype) error{Usage} {
 fn parseSize(v: []const u8) !struct { u32, u32 } {
     const x = std.mem.indexOfScalar(u8, v, 'x') orelse return usageError("sizes are WxH, like 1920x1080 (got {s})", .{v});
     return .{ try std.fmt.parseInt(u32, v[0..x], 10), try std.fmt.parseInt(u32, v[x + 1 ..], 10) };
+}
+
+fn parseRegion(v: []const u8) ![4]u32 {
+    var r: [4]u32 = undefined;
+    var it = std.mem.splitScalar(u8, v, ',');
+    for (&r) |*n| n.* = std.fmt.parseInt(u32, std.mem.trim(u8, it.next() orelse return usageError("--region is X,Y,W,H in points (got {s})", .{v}), " "), 10) catch
+        return usageError("--region is X,Y,W,H in points (got {s})", .{v});
+    if (it.next() != null or r[2] < 2 or r[3] < 2) return usageError("--region is X,Y,W,H in points, at least 2x2 (got {s})", .{v});
+    return r;
 }
 
 fn codecValue(name: []const u8) ?u32 {
@@ -224,6 +241,8 @@ fn apply(o: *Opts, raw_key: []const u8, value: ?[]const u8) !void {
         o.backend = std.meta.stringToEnum(Backend, v) orelse return usageError("--backend is system or synthetic", .{});
     } else if (eq(u8, key, "display")) o.display = try std.fmt.parseInt(u32, v, 10) else if (eq(u8, key, "window")) {
         o.window = if (eq(u8, v, "pick")) c.TELECONS_WINDOW_PICK else try std.fmt.parseInt(u64, v, 10);
+    } else if (eq(u8, key, "region")) {
+        o.region = try parseRegion(v);
     } else if (eq(u8, key, "codec")) {
         o.codec = codecValue(v) orelse return usageError("--codec is auto, h264, hevc or av1", .{});
     } else if (eq(u8, key, "codecs")) {
@@ -661,6 +680,26 @@ fn share(ctx: *Ctx, mode: HostMode) !bool {
             if (!try resetIdentity(ctx)) return false;
         } else if (try pairThroughShare(ctx)) |ok| return ok;
     }
+    if (mode == .share and (o.select or o.region != null)) {
+        if (o.window != 0) return usageError("--select and --region pick an area of a display: not with --window", .{});
+        if (o.select and o.region != null) return usageError("--select picks the region: not with --region", .{});
+        if (o.backend != .system or !system.regions_supported) return usageError("--select and --region need the system backend on macOS", .{});
+    }
+    if (mode == .share and o.select) {
+        // The overlay runs AppKit's loop on this (the main) thread until the user is done.
+        const sel = system.hostSelectRegion() catch {
+            std.debug.print("telecons: cannot show the area picker\n", .{});
+            return false;
+        } orelse {
+            try emit(ctx, "select_cancelled", .{}, "No area selected; not sharing.", .{});
+            try ctx.w.flush();
+            return false;
+        };
+        o.display = sel.display;
+        o.region = .{ sel.region.x, sel.region.y, sel.region.width, sel.region.height };
+        const r = o.region.?;
+        try emit(ctx, "selected", .{ .display = o.display, .x = r[0], .y = r[1], .width = r[2], .height = r[3] }, "Selected {d}x{d} at {d},{d} on display {d} (the same again without the picker: --display {d} --region {d},{d},{d},{d})", .{ r[2], r[3], r[0], r[1], o.display, o.display, r[0], r[1], r[2], r[3] });
+    }
     var flags: u32 = 0;
     if (o.adapt) flags |= c.TELECONS_HOST_RATE_CONTROL | c.TELECONS_HOST_LOSS_POLICY;
     if (o.yuv444) flags |= c.TELECONS_HOST_YUV444;
@@ -694,6 +733,12 @@ fn share(ctx: *Ctx, mode: HostMode) !bool {
     cfg.relay_ca_pem = try ctx.relayCa();
     cfg.bind_addr = try ctx.z(o.bind);
     cfg.window = o.window;
+    if (o.region) |r| {
+        cfg.region_x = r[0];
+        cfg.region_y = r[1];
+        cfg.region_width = r[2];
+        cfg.region_height = r[3];
+    }
 
     var host: ?*c.telecons_host = null;
     var st = abi.telecons_host_create(&cfg, &host);
@@ -742,7 +787,7 @@ fn share(ctx: *Ctx, mode: HostMode) !bool {
 
     if (mode == .share) {
         var sb: [64]u8 = undefined;
-        const what = if (o.window == c.TELECONS_WINDOW_PICK) "the window you pick" else if (o.window != 0) try std.fmt.bufPrint(&sb, "window {d}", .{o.window}) else try std.fmt.bufPrint(&sb, "display {d}", .{o.display});
+        const what = if (o.window == c.TELECONS_WINDOW_PICK) "the window you pick" else if (o.window != 0) try std.fmt.bufPrint(&sb, "window {d}", .{o.window}) else if (o.region) |r| try std.fmt.bufPrint(&sb, "a {d}x{d} area of display {d}", .{ r[2], r[3], o.display }) else try std.fmt.bufPrint(&sb, "display {d}", .{o.display});
         try emit(ctx, "sharing", .{ .name = name, .id = id, .source = what, .backend = @tagName(o.backend), .paired_clients = n_clients }, "Sharing {s} ({s}): {s}{s}. {d} paired client(s) may connect: telecons connect {s}", .{ name, id[0..@min(8, id.len)], what, if (o.backend == .synthetic) ", test pattern" else "", n_clients, name });
         if (n_clients == 0 and !o.pair and !o.json) try w.writeAll("No paired clients yet: run `telecons share --pair`, or `telecons pair` before sharing.\n");
         if (o.verbose > 0 and !o.json) try w.writeAll("Logging why the stream changes (-v): rate ladder steps, rate cuts, loss policy, reconfigures.\n");
@@ -1702,4 +1747,11 @@ test "options: flags, negations and values" {
     try apply(&o, "input", "owner");
     try std.testing.expect(!o.input_everyone);
     try std.testing.expectError(error.Usage, apply(&o, "input", "nobody"));
+    try apply(&o, "select", null);
+    try std.testing.expect(o.select);
+    try apply(&o, "region", "10,20,640,480");
+    try std.testing.expectEqual([4]u32{ 10, 20, 640, 480 }, o.region.?);
+    try std.testing.expectError(error.Usage, apply(&o, "region", "10,20,640"));
+    try std.testing.expectError(error.Usage, apply(&o, "region", "10,20,640,480,1"));
+    try std.testing.expectError(error.Usage, apply(&o, "region", "a,b,c,d"));
 }

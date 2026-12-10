@@ -22,6 +22,7 @@ desktop$ telecons pair                    # while sharing: the share pairs it, i
 laptop$  telecons connect desktop         # by name or ID prefix; no name with one paired host
 telecons devices                          # paired hosts and clients; rm, allow ID view, rename
 telecons displays | windows               # what `share --display N` / `--window ID|pick` takes
+telecons share --select                   # macOS: drag out the area to share first (--region X,Y,W,H skips the picker)
 telecons status                           # version, features, state directory, device ID
 telecons help                             # every option
 ```

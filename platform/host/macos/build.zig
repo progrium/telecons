@@ -19,6 +19,7 @@ const objc_files: []const []const u8 = &.{
     "platform/host/macos/audio.m",
     "platform/host/macos/encode.m",
     "platform/host/macos/input.m",
+    "platform/host/macos/select.m",
 };
 
 const objc_flags: []const []const u8 = &.{

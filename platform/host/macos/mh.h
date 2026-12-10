@@ -114,6 +114,10 @@ typedef struct {
                              * width/height 0: the window's size in pixels at start */
     uint32_t hdr;           /* capture in HDR when the display is in an EDR/HDR mode (macOS 15):
                              * P010 frames, PQ BT.2020 (mh_capture_hdr says whether it took) */
+    /* Display capture only: share just this rectangle of the display, in its points
+     * from its top-left corner (SCStreamConfiguration.sourceRect). region_w or region_h
+     * 0: the whole display. width/height 0: the rectangle's size in display pixels. */
+    double region_x, region_y, region_w, region_h;
 } mh_capture_config;
 
 /* A CGRect in points (top-left origin). */
@@ -332,6 +336,9 @@ void mh_input_set_display(mh_input *in, uint32_t display);
 /* ...or on this window's frame (a CGWindowID; 0 = back to the display), wherever it is
  * when the move comes. */
 void mh_input_set_window(mh_input *in, uint32_t window);
+/* ...or on this rectangle of the display, in its points from its top-left corner (a
+ * display capture's region); w or h 0: the whole display. */
+void mh_input_set_region(mh_input *in, double x, double y, double w, double h);
 /* A macOS virtual key code (kVK_*); modifiers update the flags later events carry. */
 int mh_input_key(mh_input *in, uint16_t keycode, int down);
 /* 1 left, 2 right, 3 middle, 4 and 5 back and forward. */
@@ -344,6 +351,16 @@ int mh_input_move_abs(mh_input *in, uint16_t x, uint16_t y);
 /* Where the cursor is, in global display coordinates. */
 void mh_input_cursor(double *x, double *y);
 void mh_input_destroy(mh_input *in);
+
+/* ---- region selection (select.m) -------------------------------------------- */
+
+/* Shows a full-screen overlay on every display and lets the user drag out a rectangle,
+ * then move it, resize it by its handles, nudge it with the arrow keys, and confirm it
+ * (Return, the Share button or a double click inside) or cancel (Esc, the Cancel
+ * button). Runs AppKit's event loop until then, so it must be called on the main
+ * thread. On MH_OK: the display it is on (index, as mh_display_id) and the rectangle in
+ * that display's points from its top-left corner. MH_ERR_CLOSED: cancelled. */
+int mh_select_region(uint32_t *display, double *x, double *y, double *w, double *h);
 
 #ifdef __cplusplus
 }

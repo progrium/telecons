@@ -17,6 +17,8 @@ struct mh_input {
     CGEventSourceRef src;
     uint32_t display;
     uint32_t window; // a CGWindowID while one window is shared, else 0
+    // The display's region shared (points from its top-left corner); rw or rh 0: all of it.
+    double rx, ry, rw, rh;
     CGEventFlags flags;
     uint32_t buttons; // bit (b - 1) for button b
     // Click counting.
@@ -43,6 +45,10 @@ int mh_input_create(mh_input **out) {
 void mh_input_set_display(mh_input *in, uint32_t display) { in->display = display; }
 
 void mh_input_set_window(mh_input *in, uint32_t window) { in->window = window; }
+
+void mh_input_set_region(mh_input *in, double x, double y, double w, double h) {
+    in->rx = x, in->ry = y, in->rw = w, in->rh = h;
+}
 
 void mh_input_cursor(double *x, double *y) {
     CGEventRef e = CGEventCreate(NULL);
@@ -215,6 +221,10 @@ int mh_input_move_abs(mh_input *in, uint16_t x, uint16_t y) {
     // A shared window's frame where it is now (it may have moved), else the display's.
     int rc = in->window ? mh_window_frame(in->window, &bx, &by, &bw, &bh, NULL) : mh_display_bounds(in->display, &bx, &by, &bw, &bh);
     if (rc != MH_OK) return rc;
+    if (!in->window && in->rw > 0 && in->rh > 0) {
+        // A region of the display: the stream's corners are the region's.
+        bx += in->rx, by += in->ry, bw = in->rw, bh = in->rh;
+    }
     CGPoint p = CGPointMake(bx + (double)x * (bw - 1) / 65535.0, by + (double)y * (bh - 1) / 65535.0);
     double cx, cy;
     mh_input_cursor(&cx, &cy);

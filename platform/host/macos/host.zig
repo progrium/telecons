@@ -140,7 +140,7 @@ pub const Capture = struct {
             log.err("window {d}: macOS shares a window by its id from the window list", .{cfg.window});
             return error.Unsupported;
         }
-        const cc: c.mh_capture_config = .{
+        var cc: c.mh_capture_config = .{
             .display = cfg.display,
             .fps = cfg.fps,
             .width = cfg.width,
@@ -150,6 +150,12 @@ pub const Capture = struct {
             .queue_depth = self.queue_depth,
             .window = @intCast(cfg.window),
             .hdr = @intFromBool(cfg.hdr),
+        };
+        if (cfg.region) |r| if (cfg.window == 0) {
+            cc.region_x = @floatFromInt(r.x);
+            cc.region_y = @floatFromInt(r.y);
+            cc.region_w = @floatFromInt(r.width);
+            cc.region_h = @floatFromInt(r.height);
         };
         var w: u32 = 0;
         var h: u32 = 0;
@@ -169,6 +175,7 @@ pub const Capture = struct {
         if (self.input) |in| {
             c.mh_input_set_display(in, cfg.display);
             c.mh_input_set_window(in, @intCast(cfg.window));
+            c.mh_input_set_region(in, cc.region_x, cc.region_y, cc.region_w, cc.region_h);
         }
         if (cfg.window != 0 and cfg.focus_window and c.mh_window_focus(@intCast(cfg.window)) != c.MH_OK)
             log.warn("window {d} not brought to the front: {s}", .{ cfg.window, lastError() });
@@ -321,6 +328,27 @@ pub const Capture = struct {
         return s;
     }
 };
+
+/// Shows the region picker (select.m: a dimmed overlay on every display; drag, move and
+/// resize a rectangle, then Return to share it or Esc to cancel) and returns the display
+/// it is on and the rectangle in its points. Null when cancelled. Main thread only: it
+/// runs AppKit's event loop until the user is done.
+pub fn selectRegion() api.Error!?struct { display: u32, region: api.Region } {
+    var display: u32 = 0;
+    var x: f64 = 0;
+    var y: f64 = 0;
+    var w: f64 = 0;
+    var h: f64 = 0;
+    const rc = c.mh_select_region(&display, &x, &y, &w, &h);
+    if (rc == c.MH_ERR_CLOSED) return null;
+    try check("region picker", rc);
+    return .{ .display = display, .region = .{
+        .x = @intFromFloat(@max(0, @round(x))),
+        .y = @intFromFloat(@max(0, @round(y))),
+        .width = @intFromFloat(@max(2, @round(w))),
+        .height = @intFromFloat(@max(2, @round(h))),
+    } };
+}
 
 /// An acquired frame's dirty rects as frame pixels in `buf` (null when unknown).
 pub fn frameDamage(f: *const c.mh_frame, buf: []api.Rect) ?[]const api.Rect {

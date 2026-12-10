@@ -80,6 +80,10 @@ static void dump(void) {
     F(telecons_host_config, notify);
     F(telecons_host_config, notify_ctx);
     F(telecons_host_config, window);
+    F(telecons_host_config, region_x);
+    F(telecons_host_config, region_y);
+    F(telecons_host_config, region_width);
+    F(telecons_host_config, region_height);
     S(telecons_pair_config);
     F(telecons_pair_config, struct_size);
     F(telecons_pair_config, seconds);
@@ -250,6 +254,7 @@ static void dump(void) {
     K(TELECONS_FEATURE_APP_BACKEND);
     K(TELECONS_FEATURE_APP_AUDIO);
     K(TELECONS_FEATURE_KEEP_SHARP);
+    K(TELECONS_FEATURE_REGION);
     K(TELECONS_WINDOW_PICK);
     K(TELECONS_OK);
     K(TELECONS_ERR_INVALID);
